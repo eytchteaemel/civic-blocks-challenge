@@ -28,8 +28,3 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
-
-## THEKPER structure
-
-- Keep the learner foundation UI in `src/components/thekper/`, split into focused type, data, storage, avatar, profile, activity, and composition modules; keep every file under 50,000 characters to preserve the requested modularity.
-- Access browser-persisted learner state through `learner-store.ts` helpers from effects or event handlers, keeping storage APIs out of SSR rendering.

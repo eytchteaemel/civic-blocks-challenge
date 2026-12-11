@@ -30,9 +30,6 @@
  */
 
 @theme inline {
-  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Newsreader", Georgia, serif;
-  --font-mono: "Courier New", ui-monospace, monospace;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -73,77 +70,42 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  --color-ink: var(--ink);
-  --color-ink-foreground: var(--ink-foreground);
-  --color-ink-muted: var(--ink-muted);
-  --color-sage: var(--sage);
-  --color-sage-foreground: var(--sage-foreground);
-  --color-avatar-sage: var(--avatar-sage);
-  --color-avatar-sage-foreground: var(--avatar-sage-foreground);
-  --color-avatar-clay: var(--avatar-clay);
-  --color-avatar-clay-foreground: var(--avatar-clay-foreground);
-  --color-avatar-sky: var(--avatar-sky);
-  --color-avatar-sky-foreground: var(--avatar-sky-foreground);
-  --color-avatar-ochre: var(--avatar-ochre);
-  --color-avatar-ochre-foreground: var(--avatar-ochre-foreground);
-  --color-avatar-plum: var(--avatar-plum);
-  --color-avatar-plum-foreground: var(--avatar-plum-foreground);
-  --color-avatar-slate: var(--avatar-slate);
-  --color-avatar-slate-foreground: var(--avatar-slate-foreground);
-  --shadow-paper: 0 24px 70px -48px oklch(0.3 0.02 80 / 45%), 0 1px 2px oklch(0.3 0.02 80 / 5%);
 }
 
 :root {
   --radius: 0.625rem;
-  --background: oklch(0.975 0.008 85);
-  --foreground: oklch(0.24 0.015 70);
-  --card: oklch(0.995 0.004 90);
-  --card-foreground: oklch(0.24 0.015 70);
-  --popover: oklch(0.995 0.004 90);
-  --popover-foreground: oklch(0.24 0.015 70);
-  --primary: oklch(0.27 0.018 80);
-  --primary-foreground: oklch(0.98 0.006 85);
-  --secondary: oklch(0.94 0.012 85);
-  --secondary-foreground: oklch(0.32 0.018 80);
-  --muted: oklch(0.94 0.012 85);
-  --muted-foreground: oklch(0.5 0.018 75);
-  --accent: oklch(0.925 0.018 85);
-  --accent-foreground: oklch(0.28 0.018 80);
-  --destructive: oklch(0.54 0.18 28);
-  --destructive-foreground: oklch(0.98 0.006 85);
-  --border: oklch(0.875 0.014 80);
-  --input: oklch(0.82 0.016 80);
-  --ring: oklch(0.54 0.03 145);
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.129 0.042 264.695);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.129 0.042 264.695);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.129 0.042 264.695);
+  --primary: oklch(0.208 0.042 265.755);
+  --primary-foreground: oklch(0.984 0.003 247.858);
+  --secondary: oklch(0.968 0.007 247.896);
+  --secondary-foreground: oklch(0.208 0.042 265.755);
+  --muted: oklch(0.968 0.007 247.896);
+  --muted-foreground: oklch(0.554 0.046 257.417);
+  --accent: oklch(0.968 0.007 247.896);
+  --accent-foreground: oklch(0.208 0.042 265.755);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.984 0.003 247.858);
+  --border: oklch(0.929 0.013 255.508);
+  --input: oklch(0.929 0.013 255.508);
+  --ring: oklch(0.704 0.04 256.788);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.975 0.008 85);
-  --sidebar-foreground: oklch(0.24 0.015 70);
-  --sidebar-primary: oklch(0.27 0.018 80);
-  --sidebar-primary-foreground: oklch(0.98 0.006 85);
-  --sidebar-accent: oklch(0.925 0.018 85);
-  --sidebar-accent-foreground: oklch(0.28 0.018 80);
-  --sidebar-border: oklch(0.875 0.014 80);
-  --sidebar-ring: oklch(0.54 0.03 145);
-  --ink: oklch(0.285 0.025 150);
-  --ink-foreground: oklch(0.96 0.01 90);
-  --ink-muted: oklch(0.76 0.02 110);
-  --sage: oklch(0.79 0.06 145);
-  --sage-foreground: oklch(0.25 0.025 150);
-  --avatar-sage: oklch(0.87 0.055 145);
-  --avatar-sage-foreground: oklch(0.38 0.07 150);
-  --avatar-clay: oklch(0.88 0.055 55);
-  --avatar-clay-foreground: oklch(0.44 0.09 45);
-  --avatar-sky: oklch(0.88 0.045 230);
-  --avatar-sky-foreground: oklch(0.43 0.07 235);
-  --avatar-ochre: oklch(0.9 0.07 90);
-  --avatar-ochre-foreground: oklch(0.47 0.09 80);
-  --avatar-plum: oklch(0.88 0.045 340);
-  --avatar-plum-foreground: oklch(0.44 0.07 340);
-  --avatar-slate: oklch(0.87 0.018 240);
-  --avatar-slate-foreground: oklch(0.4 0.03 240);
+  --sidebar: oklch(0.984 0.003 247.858);
+  --sidebar-foreground: oklch(0.129 0.042 264.695);
+  --sidebar-primary: oklch(0.208 0.042 265.755);
+  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
+  --sidebar-accent: oklch(0.968 0.007 247.896);
+  --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
+  --sidebar-border: oklch(0.929 0.013 255.508);
+  --sidebar-ring: oklch(0.704 0.04 256.788);
 }
 
 .dark {
@@ -180,23 +142,6 @@
   --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.551 0.027 264.364);
-  --ink: oklch(0.3 0.025 150);
-  --ink-foreground: oklch(0.96 0.01 90);
-  --ink-muted: oklch(0.76 0.02 110);
-  --sage: oklch(0.79 0.06 145);
-  --sage-foreground: oklch(0.25 0.025 150);
-  --avatar-sage: oklch(0.87 0.055 145);
-  --avatar-sage-foreground: oklch(0.38 0.07 150);
-  --avatar-clay: oklch(0.88 0.055 55);
-  --avatar-clay-foreground: oklch(0.44 0.09 45);
-  --avatar-sky: oklch(0.88 0.045 230);
-  --avatar-sky-foreground: oklch(0.43 0.07 235);
-  --avatar-ochre: oklch(0.9 0.07 90);
-  --avatar-ochre-foreground: oklch(0.47 0.09 80);
-  --avatar-plum: oklch(0.88 0.045 340);
-  --avatar-plum-foreground: oklch(0.44 0.07 340);
-  --avatar-slate: oklch(0.87 0.018 240);
-  --avatar-slate-foreground: oklch(0.4 0.03 240);
 }
 
 @layer base {
@@ -207,31 +152,5 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
-    font-family: var(--font-sans);
-    -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
-  }
-
-  button,
-  a,
-  input,
-  textarea {
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  ::selection {
-    background: var(--avatar-sage);
-    color: var(--avatar-sage-foreground);
-  }
-}
-
-@utility dyslexia-spacing {
-  letter-spacing: 0.035em;
-  word-spacing: 0.12em;
-  line-height: 1.75;
-
-  & p,
-  & li {
-    line-height: 1.85;
   }
 }

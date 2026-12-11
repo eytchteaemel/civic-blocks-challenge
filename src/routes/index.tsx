@@ -1,19 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ThekperApp } from "@/components/thekper/ThekperApp";
+import { BlockQuiz } from "@/components/BlockQuiz";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "THEKPER — Learning, Kept Personal" },
-      {
-        name: "description",
-        content: "Create your learner profile, choose your supports, and follow your learning journey with THEKPER.",
-      },
-      { property: "og:title", content: "THEKPER — Learning, Kept Personal" },
-      {
-        property: "og:description",
-        content: "The keeper of learning where learners can show their knowledge in their own way.",
-      },
+      { title: "CESC Block Blast Quiz" },
+      { name: "description", content: "A 10-question block-building quiz on community engagement, solidarity and citizenship." },
+      { property: "og:title", content: "CESC Block Blast Quiz" },
+      { property: "og:description", content: "Drag or speak your answer to complete each missing block." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -22,5 +16,5 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  return <ThekperApp />;
+  return <BlockQuiz />;
 }
