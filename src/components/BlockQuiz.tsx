@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SpeechRecognition, SpeechRecognitionEvent } from "./speech-types";
 import { QUESTIONS_1_TO_10 } from "./quiz-questions";
-
-type ThemeMode = "arcade" | "calm" | "light";
-type FontMode = "sans" | "dyslexia" | "serif";
-type TextSizeMode = "normal" | "large" | "xlarge";
+import { useLearnerProfiles } from "@/hooks/use-learner-profiles";
+import type { FontMode, TextSizeMode, ThemeMode, UDLPreferences } from "@/lib/learner-profiles";
+import { LearnerAvatar } from "./LearnerAvatar";
+import { ScenarioVisual } from "./ScenarioVisual";
+import { ThekperHome } from "./ThekperHome";
+import { QuizResults } from "./QuizResults";
 
 interface DragState {
   optionText: string;
@@ -16,12 +18,16 @@ interface DragState {
 const TWENTY_MINUTES_SECONDS = 20 * 60;
 
 export function BlockQuiz() {
+  const { profiles, activeProfile, isLoaded, storageAvailable, createProfile, signIn, signOut, changeAvatar, changePreferences, logActivity, saveAttempt, saveFeedback } = useLearnerProfiles();
   const [studentName, setStudentName] = useState("");
-  const [nameInput, setNameInput] = useState("");
   const [hasStarted, setHasStarted] = useState(false);
+  const attemptIdRef = useRef<string | null>(null);
+  const completionRecordedRef = useRef(false);
+  const [focusNotes, setFocusNotes] = useState(0);
+  const [focusMessage, setFocusMessage] = useState("");
 
   const audioCtxRef = useRef<AudioContext | null>(null);
-  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [soundEnabled, setSoundEnabled] = useState(false);
 
   const playSound = useCallback(
     (type: "pickup" | "blast" | "miss" | "finish") => {
@@ -77,9 +83,13 @@ export function BlockQuiz() {
   const [isListening, setIsListening] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(TWENTY_MINUTES_SECONDS);
 
-  const [theme, setTheme] = useState<ThemeMode>("arcade");
+  const [theme, setTheme] = useState<ThemeMode>("neutral");
   const [fontMode, setFontMode] = useState<FontMode>("sans");
   const [textSize, setTextSize] = useState<TextSizeMode>("normal");
+  const [extraSpacing, setExtraSpacing] = useState(false);
+  const [scenarioVisuals, setScenarioVisuals] = useState(true);
+  const [readAloudEnabled, setReadAloudEnabled] = useState(true);
+  const [speechEnabled, setSpeechEnabled] = useState(true);
   const [isSpeaking, setIsSpeaking] = useState(false);
 
   const blankSlotRef = useRef<HTMLSpanElement | null>(null);
@@ -88,6 +98,32 @@ export function BlockQuiz() {
   const currentQuestion = QUESTIONS_1_TO_10[currentIndex]!;
   const lockedBlockText = lockedAnswers[currentQuestion.qNumber];
   const isLocked = Boolean(lockedBlockText);
+
+  useEffect(() => {
+    if (!hasStarted || isSubmitted) return;
+    let lastNoteAt = 0;
+    const recordFocusNote = (detail: string) => {
+      const now = Date.now();
+      if (now - lastNoteAt < 3000) return;
+      lastNoteAt = now;
+      setFocusNotes((count) => count + 1);
+      setFocusMessage("A gentle focus note was saved. Your progress is safe.");
+      logActivity("focus-note", detail);
+    };
+    const onVisibilityChange = () => {
+      if (document.hidden) recordFocusNote("Switched away from the assessment tab; no answers were changed.");
+      else setFocusMessage("Welcome back. Your assessment is still here.");
+    };
+    const onWindowBlur = () => {
+      if (!document.hidden) recordFocusNote("Changed window focus during the assessment; no answers were changed.");
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("blur", onWindowBlur);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("blur", onWindowBlur);
+    };
+  }, [hasStarted, isSubmitted, logActivity]);
 
   useEffect(() => {
     if (!hasStarted || isSubmitted) return;
@@ -112,10 +148,36 @@ export function BlockQuiz() {
 
   useEffect(() => () => stopSpeech(), [stopSpeech]);
 
-  const handleStartQuiz = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!nameInput.trim()) return;
-    setStudentName(nameInput.trim());
+  useEffect(() => {
+    if (!activeProfile) return;
+    const preferences = activeProfile.preferences;
+    setStudentName(activeProfile.name);
+    setTheme(preferences.theme);
+    setFontMode(preferences.fontMode);
+    setTextSize(preferences.textSize);
+    setExtraSpacing(preferences.extraSpacing);
+    setSoundEnabled(preferences.soundEnabled);
+    setScenarioVisuals(preferences.scenarioVisuals);
+    setReadAloudEnabled(preferences.readAloudEnabled);
+    setSpeechEnabled(preferences.speechEnabled);
+  }, [activeProfile]);
+
+  const updatePreferences = (patch: Partial<UDLPreferences>) => {
+    if (patch.theme !== undefined) setTheme(patch.theme);
+    if (patch.fontMode !== undefined) setFontMode(patch.fontMode);
+    if (patch.textSize !== undefined) setTextSize(patch.textSize);
+    if (patch.extraSpacing !== undefined) setExtraSpacing(patch.extraSpacing);
+    if (patch.soundEnabled !== undefined) setSoundEnabled(patch.soundEnabled);
+    if (patch.scenarioVisuals !== undefined) setScenarioVisuals(patch.scenarioVisuals);
+    if (patch.readAloudEnabled !== undefined) setReadAloudEnabled(patch.readAloudEnabled);
+    if (patch.speechEnabled !== undefined) setSpeechEnabled(patch.speechEnabled);
+    changePreferences(patch);
+  };
+
+  const handleStartQuiz = () => {
+    if (!activeProfile) return;
+    window.scrollTo({ top: 0, behavior: "auto" });
+    setStudentName(activeProfile.name);
     setHasStarted(true);
     setSecondsLeft(TWENTY_MINUTES_SECONDS);
     setCurrentIndex(0);
@@ -123,7 +185,23 @@ export function BlockQuiz() {
     setIsSubmitted(false);
     setSpokenTranscript("");
     setAutoFlyingBlock(null);
+    setFocusNotes(0);
+    setFocusMessage("");
+    attemptIdRef.current = crypto.randomUUID();
+    completionRecordedRef.current = false;
+    logActivity("exam-started", "Started the 10-question CESC Block Blast assessment.");
     playSound("pickup");
+  };
+
+  const handleReturnHome = () => {
+    window.scrollTo({ top: 0, behavior: "auto" });
+    stopSpeech();
+    setHasStarted(false);
+    setIsSubmitted(false);
+    setCurrentIndex(0);
+    setLockedAnswers({});
+    setDragState(null);
+    setFocusMessage("");
   };
 
   const handleReadAloud = () => {
@@ -263,6 +341,7 @@ export function BlockQuiz() {
 
   const handleNext = () => {
     if (!isLocked) return;
+    window.scrollTo({ top: 0, behavior: "auto" });
     stopSpeech();
     setSpokenTranscript("");
     if (currentIndex < QUESTIONS_1_TO_10.length - 1) {
@@ -290,6 +369,27 @@ export function BlockQuiz() {
   );
   const lockedCount = Object.keys(lockedAnswers).length;
 
+  useEffect(() => {
+    if (isSubmitted) window.scrollTo({ top: 0, behavior: "auto" });
+  }, [isSubmitted]);
+
+  useEffect(() => {
+    if (!isSubmitted || completionRecordedRef.current || !activeProfile || !attemptIdRef.current) return;
+    completionRecordedRef.current = true;
+    saveAttempt({
+      id: attemptIdRef.current,
+      completedAt: new Date().toISOString(),
+      score: matchedCount,
+      total: QUESTIONS_1_TO_10.length,
+      answered: lockedCount,
+      timeUsedSeconds: TWENTY_MINUTES_SECONDS - secondsLeft,
+      focusNotes,
+      answers: lockedAnswers,
+    });
+  }, [isSubmitted, activeProfile, saveAttempt, matchedCount, lockedCount, secondsLeft, focusNotes, lockedAnswers]);
+
+  const currentPreferences: UDLPreferences = { theme, fontMode, textSize, extraSpacing, soundEnabled, scenarioVisuals, readAloudEnabled, speechEnabled };
+
   const badgeTitle = useMemo(() => {
     if (matchedCount >= 9) return "Block Blast Grandmaster";
     if (matchedCount >= 7) return "Tetromino Builder";
@@ -298,7 +398,9 @@ export function BlockQuiz() {
   }, [matchedCount]);
 
   const bgStyle: React.CSSProperties =
-    theme === "arcade"
+    theme === "neutral"
+      ? { backgroundColor: "#f5f5f3" }
+      : theme === "arcade"
       ? {
           backgroundColor: "#090d1a",
           backgroundImage:
@@ -320,18 +422,15 @@ export function BlockQuiz() {
           };
 
   const panelClass =
-    theme === "arcade"
-      ? "bg-slate-900/90 border-slate-700/90 text-slate-100"
-      : theme === "calm"
-        ? "bg-white/95 border-stone-300 text-stone-900"
-        : "bg-white/95 border-indigo-200 text-slate-900";
+    theme === "neutral"
+      ? "bg-white/95 border-stone-300 text-stone-900"
+      : theme === "arcade"
+        ? "bg-slate-900/90 border-slate-700/90 text-slate-100"
+        : theme === "calm"
+          ? "bg-white/95 border-stone-300 text-stone-900"
+          : "bg-white/95 border-indigo-200 text-slate-900";
 
-  const fontClass =
-    fontMode === "dyslexia"
-      ? "font-sans tracking-wider leading-loose"
-      : fontMode === "serif"
-        ? "font-serif leading-snug"
-        : "font-sans leading-snug";
+  const fontClass = `${fontMode === "serif" ? "font-serif" : "font-sans"} ${fontMode === "dyslexia" || extraSpacing ? "tracking-wider leading-loose" : "leading-snug"}`;
 
   const sizeClass = textSize === "xlarge" ? "text-lg" : textSize === "large" ? "text-base" : "text-sm";
 
@@ -341,168 +440,34 @@ export function BlockQuiz() {
   return (
     <div
       style={bgStyle}
-      className={`min-h-screen select-none transition-all ${theme === "arcade" ? "text-slate-100" : "text-slate-900"} ${fontClass} ${sizeClass}`}
+      className={`min-h-screen select-none transition-all ${theme === "arcade" ? "text-slate-100" : "text-stone-900"} ${fontClass} ${sizeClass}`}
     >
-      <header className={`sticky top-0 z-30 border-b px-3 py-2 backdrop-blur ${panelClass}`}>
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <div className="grid grid-cols-2 gap-0.5 rounded border border-slate-600 bg-slate-800 p-1">
-              <span className="h-2.5 w-2.5 rounded-[2px] bg-cyan-400" />
-              <span className="h-2.5 w-2.5 rounded-[2px] bg-amber-400" />
-              <span className="h-2.5 w-2.5 rounded-[2px] bg-purple-400" />
-              <span className="h-2.5 w-2.5 rounded-[2px] bg-emerald-400" />
+      <header className={`top-0 z-30 border-b px-3 py-2 backdrop-blur sm:sticky ${panelClass}`}>
+        <div className="mx-auto max-w-7xl">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="grid shrink-0 grid-cols-2 gap-0.5 rounded border border-stone-500 bg-stone-800 p-1" aria-hidden="true"><span className="h-2.5 w-2.5 rounded-[2px] bg-stone-300" /><span className="h-2.5 w-2.5 rounded-[2px] bg-emerald-400" /><span className="h-2.5 w-2.5 rounded-[2px] bg-stone-400" /><span className="h-2.5 w-2.5 rounded-[2px] bg-emerald-600" /></div>
+              <div className="min-w-0"><h1 className="font-editorial text-2xl tracking-[0.16em]">THEKPER</h1><p className="max-w-xl text-[10px] leading-tight opacity-75 sm:text-xs">The keeper of learning where learners can show their knowledge in their own way.</p></div>
             </div>
-            <div className="min-w-0">
-              <h1 className="text-sm font-bold sm:text-base">CESC Block Blast Quiz (Questions 1–10)</h1>
-              <p className="text-xs opacity-75">
-                {hasStarted ? `${studentName} • ` : ""}Drag or speak your answer to complete the missing block (touch-move locked).
-              </p>
-            </div>
+            {activeProfile && <div className="hidden items-center gap-2 sm:flex"><LearnerAvatar avatar={activeProfile.avatar} name={activeProfile.name} size="small" /><span className="max-w-32 truncate text-xs font-bold">{activeProfile.name}</span></div>}
           </div>
-
-          <div className="flex flex-wrap items-center gap-1.5 text-xs">
-            {hasStarted && !isSubmitted && (
-              <>
-                <button type="button" onClick={handleReadAloud} className="rounded-lg bg-sky-500 px-2.5 py-1 font-bold text-slate-950 hover:bg-sky-400">
-                  {isSpeaking ? "Stop Voice" : "Read Aloud"}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleVoiceAnswer}
-                  disabled={isLocked || Boolean(autoFlyingBlock)}
-                  className={`rounded-lg px-2.5 py-1 font-bold ${isListening ? "bg-rose-500 text-white" : "bg-fuchsia-500 text-white hover:bg-fuchsia-400 disabled:opacity-40"}`}
-                >
-                  {isListening ? "Listening..." : "Speak Answer"}
-                </button>
-              </>
-            )}
-            <button type="button" onClick={() => setSoundEnabled((s) => !s)} className={`rounded-lg border px-2.5 py-1 font-semibold ${panelClass}`}>
-              SFX: {soundEnabled ? "On" : "Off"}
-            </button>
-            <select
-              aria-label="Font style"
-              value={fontMode}
-              onChange={(e) => setFontMode(e.target.value as FontMode)}
-              className="rounded-lg border border-slate-500/40 bg-slate-800 px-2 py-1 text-xs font-semibold text-white"
-            >
-              <option value="sans">Sans Font</option>
-              <option value="dyslexia">Dyslexia Font</option>
-              <option value="serif">Serif Font</option>
-            </select>
-            <select
-              aria-label="Color theme"
-              value={theme}
-              onChange={(e) => setTheme(e.target.value as ThemeMode)}
-              className="rounded-lg border border-slate-500/40 bg-slate-800 px-2 py-1 text-xs font-semibold text-white"
-            >
-              <option value="arcade">Tetris Neon</option>
-              <option value="calm">Warm Blocks</option>
-              <option value="light">Soft Grid</option>
-            </select>
-            <button
-              type="button"
-              onClick={() => setTextSize((t) => (t === "normal" ? "large" : t === "large" ? "xlarge" : "normal"))}
-              className={`rounded-lg border px-2.5 py-1 font-semibold ${panelClass}`}
-            >
-              Size: {textSize === "normal" ? "1x" : textSize === "large" ? "1.2x" : "1.4x"}
-            </button>
-            <div
-              aria-live="polite"
-              className={`rounded-lg border px-3 py-1 font-mono text-xs font-bold sm:text-sm ${
-                secondsLeft <= 120 && hasStarted ? "border-rose-400 bg-rose-500 text-white" : "border-cyan-400/60 bg-cyan-500/15 text-cyan-300"
-              }`}
-            >
-              {formattedTimer}
-            </div>
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+            {hasStarted && !isSubmitted && readAloudEnabled && <button type="button" onClick={handleReadAloud} className="rounded-lg bg-sky-500 px-2.5 py-1 font-bold text-slate-950 hover:bg-sky-400">{isSpeaking ? "Stop Voice" : "Read Aloud"}</button>}
+            {hasStarted && !isSubmitted && speechEnabled && <button type="button" onClick={handleVoiceAnswer} disabled={isLocked || Boolean(autoFlyingBlock)} className={`rounded-lg px-2.5 py-1 font-bold ${isListening ? "bg-rose-500 text-white" : "bg-fuchsia-500 text-white hover:bg-fuchsia-400 disabled:opacity-40"}`}>{isListening ? "Listening..." : "Speak Answer"}</button>}
+            <button type="button" onClick={() => updatePreferences({ soundEnabled: !soundEnabled })} className={`rounded-lg border px-2.5 py-1 font-semibold ${panelClass}`}>SFX: {soundEnabled ? "On" : "Off"}</button>
+            <select aria-label="Font style" value={fontMode} onChange={(event) => updatePreferences({ fontMode: event.target.value as FontMode })} className={`rounded-lg border px-2 py-1 text-xs font-semibold ${theme === "arcade" ? "border-slate-500/40 bg-slate-800 text-white" : "border-stone-400 bg-white text-stone-900"}`}><option value="sans">Sans Font</option><option value="dyslexia">Dyslexia Font</option><option value="serif">Serif Font</option></select>
+            <select aria-label="Color theme" value={theme} onChange={(event) => updatePreferences({ theme: event.target.value as ThemeMode })} className={`rounded-lg border px-2 py-1 text-xs font-semibold ${theme === "arcade" ? "border-slate-500/40 bg-slate-800 text-white" : "border-stone-400 bg-white text-stone-900"}`}><option value="neutral">THEKPER Neutral</option><option value="arcade">Tetris Neon</option><option value="calm">Warm Blocks</option><option value="light">Soft Grid</option></select>
+            <button type="button" onClick={() => updatePreferences({ textSize: textSize === "normal" ? "large" : textSize === "large" ? "xlarge" : "normal" })} className={`rounded-lg border px-2.5 py-1 font-semibold ${panelClass}`}>Size: {textSize === "normal" ? "1x" : textSize === "large" ? "1.2x" : "1.4x"}</button>
+            <div aria-live="polite" className={`ml-auto rounded-lg border px-3 py-1 font-mono text-xs font-bold sm:text-sm ${secondsLeft <= 120 && hasStarted ? "border-rose-400 bg-rose-500 text-white" : theme === "arcade" ? "border-cyan-400/60 bg-cyan-500/15 text-cyan-300" : "border-stone-400 bg-stone-100 text-stone-800"}`}>{formattedTimer}</div>
           </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-7xl px-3 py-3">
         {!hasStarted ? (
-          <section className={`mx-auto mt-6 max-w-xl rounded-2xl border-2 p-6 shadow-xl ${panelClass}`}>
-            <div className="text-xs font-bold uppercase tracking-widest text-cyan-400">Player Setup</div>
-            <h2 className="mt-1 text-2xl font-bold">Enter Your Name to Start</h2>
-            <p className="mt-2 text-sm opacity-85">
-              <strong>10 Questions (1–10)</strong> • <strong>20-Minute Timer</strong>. Drag an answer block into the missing slot—or tap{" "}
-              <strong>Speak Answer</strong> and the matching block will move into the blank on its own. Once connected, it locks (touch-move rule).
-            </p>
-            <form onSubmit={handleStartQuiz} className="mt-5 space-y-4">
-              <div>
-                <label htmlFor="player-name" className="block text-sm font-bold">Student Name</label>
-                <input
-                  id="player-name"
-                  type="text"
-                  required
-                  value={nameInput}
-                  onChange={(e) => setNameInput(e.target.value)}
-                  placeholder="Enter your full name"
-                  className="mt-1.5 w-full select-text rounded-xl border border-slate-400 bg-white px-4 py-2.5 text-slate-900 focus:border-cyan-400 focus:outline-hidden"
-                />
-              </div>
-              <button
-                type="submit"
-                className="w-full rounded-xl bg-linear-to-r from-cyan-400 via-emerald-400 to-amber-300 px-5 py-3 font-extrabold text-slate-950 shadow-lg hover:brightness-105"
-              >
-                Start Block Quiz
-              </button>
-            </form>
-          </section>
+          <ThekperHome profiles={profiles} activeProfile={activeProfile} isLoaded={isLoaded} storageAvailable={storageAvailable} onCreateProfile={createProfile} onSignIn={signIn} onSignOut={signOut} onAvatarChange={changeAvatar} onPreferencesChange={updatePreferences} onStart={handleStartQuiz} />
         ) : isSubmitted ? (
-          <section className={`rounded-2xl border-2 p-5 shadow-xl sm:p-6 ${panelClass}`}>
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-500/30 pb-4">
-              <div>
-                <span className="inline-block rounded-full bg-emerald-400 px-3 py-0.5 text-xs font-extrabold uppercase text-slate-950">{badgeTitle}</span>
-                <h2 className="mt-1.5 text-2xl font-bold">Accomplishment Summary — {studentName}</h2>
-                <p className="text-xs opacity-80 sm:text-sm">Completed blocks in Questions 1–10 using touch-move rules.</p>
-              </div>
-              <div className="flex gap-3 text-center">
-                <div className="rounded-xl border border-slate-500/30 px-3.5 py-2">
-                  <div className="text-[11px] uppercase opacity-75">Matched</div>
-                  <div className="text-lg font-extrabold">{matchedCount}/10</div>
-                </div>
-                <div className="rounded-xl border border-slate-500/30 px-3.5 py-2">
-                  <div className="text-[11px] uppercase opacity-75">Locked</div>
-                  <div className="text-lg font-extrabold">{lockedCount}/10</div>
-                </div>
-                <div className="rounded-xl border border-slate-500/30 px-3.5 py-2">
-                  <div className="text-[11px] uppercase opacity-75">Time Used</div>
-                  <div className="text-lg font-extrabold">{timeUsedLabel}</div>
-                </div>
-              </div>
-            </div>
-            <div className="mt-4 grid grid-cols-5 gap-2 sm:grid-cols-10">
-              {QUESTIONS_1_TO_10.map((q) => {
-                const ans = lockedAnswers[q.qNumber];
-                return (
-                  <div
-                    key={q.qNumber}
-                    className={`rounded-xl border-2 p-2 text-center text-xs font-bold ${ans ? q.tetrominoClass : "border-dashed border-slate-500 opacity-50"}`}
-                  >
-                    <div>Q{q.qNumber}</div>
-                    <div className="text-[10px]">{ans ? "Whole" : "Open"}</div>
-                  </div>
-                );
-              })}
-            </div>
-            <div className="mt-4 max-h-80 space-y-2 overflow-y-auto pr-1">
-              {QUESTIONS_1_TO_10.map((q) => {
-                const chosen = lockedAnswers[q.qNumber];
-                const ok = chosen === q.correctAnswer;
-                return (
-                  <div key={q.qNumber} className="rounded-xl border border-slate-500/30 p-3 text-xs sm:text-sm">
-                    <div className="flex items-center justify-between gap-2 font-bold">
-                      <span>Q{q.qNumber}: {q.situationTitle}</span>
-                      <span className={ok ? "text-emerald-400" : "text-amber-300"}>{ok ? "Matched" : chosen ? "Locked" : "Unanswered"}</span>
-                    </div>
-                    <p className="mt-1 opacity-90"><strong>Your Block:</strong> {chosen ?? "None"}</p>
-                    {!ok && <p className="mt-0.5 text-cyan-300"><strong>Best Block:</strong> {q.correctAnswer}</p>}
-                    <p className="mt-1 text-xs opacity-75">{q.rationale}</p>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
+          <QuizResults studentName={studentName} matchedCount={matchedCount} lockedCount={lockedCount} timeUsedLabel={timeUsedLabel} focusNotes={focusNotes} badgeTitle={badgeTitle} answers={lockedAnswers} panelClass={panelClass} onFeedback={saveFeedback} onHome={handleReturnHome} />
         ) : (
           <div className="space-y-2.5">
             <div className={`rounded-xl border px-3 py-2 ${panelClass}`}>
@@ -511,9 +476,8 @@ export function BlockQuiz() {
                   <strong>Rules:</strong> Drag an uncolored block into the <strong>[MISSING BLOCK]</strong>—or click <strong>Speak Answer</strong>—to make the
                   block whole and lock it. No undo or going back.
                 </span>
-                {spokenTranscript && (
-                  <span className="rounded bg-fuchsia-500/20 px-2 py-0.5 font-semibold text-fuchsia-300">{spokenTranscript}</span>
-                )}
+                {spokenTranscript && <span className="rounded bg-fuchsia-500/20 px-2 py-0.5 font-semibold text-fuchsia-500">{spokenTranscript}</span>}
+                {focusMessage && <span aria-live="polite" className="rounded bg-emerald-500/15 px-2 py-0.5 font-semibold text-emerald-600">{focusMessage}</span>}
               </div>
               <div className="mt-2 grid grid-cols-10 gap-1.5">
                 {QUESTIONS_1_TO_10.map((q, idx) => {
@@ -544,6 +508,7 @@ export function BlockQuiz() {
                       <li key={i}>{line}</li>
                     ))}
                   </ul>
+                  {scenarioVisuals && <ScenarioVisual questionNumber={currentQuestion.qNumber} title={currentQuestion.situationTitle} />}
                 </div>
 
                 <div

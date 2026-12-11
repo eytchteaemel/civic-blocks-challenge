@@ -81,16 +81,19 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "CESC Block Blast Quiz" },
-      { name: "description", content: "A block-building quiz on community engagement and citizenship." },
+      { title: "THEKPER | CESC Block Blast" },
+      { name: "description", content: "The keeper of learning where learners can show their knowledge in their own way." },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "CESC Block Blast Quiz" },
-      { property: "og:description", content: "A block-building quiz on community engagement and citizenship." },
+      { property: "og:title", content: "THEKPER | CESC Block Blast" },
+      { property: "og:description", content: "A learner-profile quiz with flexible ways to answer, review, and reflect." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=DM+Serif+Display&display=swap" },
       {
         rel: "stylesheet",
         href: appCss,
