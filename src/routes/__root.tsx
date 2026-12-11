@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
   return (
@@ -81,16 +82,22 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "CESC Block Blast Quiz" },
-      { name: "description", content: "A block-building quiz on community engagement and citizenship." },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "CESC Block Blast Quiz" },
-      { property: "og:description", content: "A block-building quiz on community engagement and citizenship." },
+      { title: "THEKPER — Learning, Kept Personal" },
+      { name: "description", content: "The keeper of learning where learners can show their knowledge in their own way." },
+      { name: "author", content: "THEKPER" },
+      { property: "og:title", content: "THEKPER — Learning, Kept Personal" },
+      { property: "og:description", content: "The keeper of learning where learners can show their knowledge in their own way." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap",
+      },
       {
         rel: "stylesheet",
         href: appCss,
@@ -125,6 +132,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
+      <Toaster position="bottom-center" />
     </QueryClientProvider>
   );
 }
